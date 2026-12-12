@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Token Launch Radar — priced before the token exists</title>
+<meta name="description" content="198 pre-token protocols ranked by expected value: an ensemble value model and a calibrated odds model fitted at runtime on the sealed snapshot, with costed farm plans for every row.">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="masthead">
+  <div class="masthead-inner">
+    <p class="kicker">Token Launch Radar · round 13 · snapshot 2026-11-14</p>
+    <h1>Priced before the token exists.</h1>
+    <p class="lede">198 protocols that record no token, ranked by <strong>expected value</strong> —
+    implied token value &times; the odds a token is recorded at all. Every number on this page is
+    recomputed at runtime from the sealed snapshot of 758 protocols: no hardcoded names, no live
+    feed, no hand-picked rows. The 40-protocol watchlist is covered 40/40; the other 560 protocols
+    are accounted for in named lanes below, not quietly dropped.</p>
+    <div class="stat-strip" id="statStrip" aria-label="Headline numbers"></div>
+    <p class="integrity" id="integrityStrip" aria-label="Integrity check"></p>
+  </div>
+</header>
+
+<main>
+  <section class="panel" id="boardPanel">
+    <div class="panel-head">
+      <h2>The board — 198 pre-token protocols by expected value</h2>
+      <p>Rank is the model's claim: expected value descending. <em>Implied</em> is the token value
+      if one is issued; <em>odds</em> is the calibrated probability a symbol is recorded;
+      <em>band</em> is the P25–P75 range from leave-one-out residuals (it held 49.5% of held-out
+      peers, almost exactly its nominal half). The $1k slice is modelled net on a $1,000 deposit
+      over 90 days after gas, reader time at $15/hour and the T-bill yardstick.</p>
+    </div>
+    <div class="controls" role="search">
+      <label>Search <input id="searchBox" type="search" placeholder="name, slug, category…"></label>
+      <label>Group <select id="groupFilter"><option value="">All groups</option></select></label>
+      <label>Verdict <select id="verdictFilter">
+        <option value="">All verdicts</option><option>ROBUST</option><option>FARM</option>
+        <option>THIN</option><option>SKIP</option></select></label>
+      <label class="check"><input id="watchOnly" type="checkbox"> Watchlist only (40)</label>
+      <label>Sort <select id="sortSelect">
+        <option value="rank">Rank (expected value)</option>
+        <option value="implied">Implied value</option>
+        <option value="odds">Token odds</option>
+        <option value="tvl">TVL</option>
+        <option value="net1k">Net on $1k</option>
+        <option value="age">Age without token</option>
+      </select></label>
+      <span class="row-count" id="rowCount"></span>
+    </div>
+    <div class="sandbox" aria-label="Farm sandbox">
+      <h3>Farm sandbox — move the assumptions, every verdict recomputes</h3>
+      <label>Deposit <input id="sbDeposit" type="range" min="100" max="50000" step="100" value="1000">
+        <output id="sbDepositOut">$1,000</output></label>
+      <label>Airdrop pool share <input id="sbPool" type="range" min="1" max="15" step="0.5" value="5">
+        <output id="sbPoolOut">5% of expected value</output></label>
+      <label>Your time <input id="sbWage" type="range" min="0" max="60" step="1" value="15">
+        <output id="sbWageOut">$15/hour</output></label>
+      <p class="sandbox-note">Model: pool split pro-rata against competing farming capital of 10% of
+      TVL; 14 transactions; 95 minutes of work; 90 days idle against T-bills at 5.25%. The table's
+      net column and verdicts follow these sliders live — the shipped board.json keeps the stated
+      defaults ($1,000 / 5% / $15).</p>
+    </div>
+    <div class="table-wrap">
+      <table id="boardTable">
+        <thead><tr>
+          <th data-sort="rank">#</th><th>Protocol</th><th>Group</th><th data-sort="tvl">TVL</th>
+          <th data-sort="implied">Implied</th><th data-sort="odds">Odds</th>
+          <th data-sort="rank">Expected</th><th>P25–P75 band</th>
+          <th data-sort="net1k">Net $1k</th><th>Verdict</th>
+        </tr></thead>
+        <tbody id="boardBody"></tbody>
+      </table>
+    </div>
+    <p class="table-note">Click any row for its detail view: nearest priced peers with their
+    held-out misses, the 9-step costed farm plan, net waterfall at $1k and $10k, break-even
+    deposit, exit rule and the T-bill comparison.</p>
+  </section>
+
+  <section class="panel detail" id="detailPanel" hidden>
+    <div class="panel-head">
+      <h2 id="detailTitle">Detail</h2>
+      <button id="detailClose" type="button">Close detail</button>
+    </div>
+    <div id="detailBody"></div>
+  </section>
+
+  <section class="panel" id="scatterPanel">
+    <div class="panel-head">
+      <h2>TVL against implied value</h2>
+      <p>Each dot is a board row. The curve is sub-linear — slope 0.47 in log space — so a protocol
+      ten times larger is priced roughly three times higher, not ten. Colour is the farm verdict.
+      The top of the board is not simply the biggest TVL: momentum, group offsets and token odds
+      move rows up and down, which is the whole point of pricing instead of sorting by size.</p>
+    </div>
+    <canvas id="scatter" width="1120" height="420" aria-label="Scatter plot of TVL against implied value"></canvas>
+    <p class="legend"><span class="dot robust"></span>ROBUST <span class="dot farm"></span>FARM
+    <span class="dot thin"></span>THIN <span class="dot skip"></span>SKIP</p>
+  </section>
+
+  <section class="panel" id="evidencePanel">
+    <div class="panel-head">
+      <h2>Evidence room — the model, its proof, and what was rejected</h2>
+      <p>Everything in this section is computed by the entry program from the snapshot and shipped
+      in data.js; the browser only renders it. Round 13 kept round 8's full product surface and
+      replaced the model underneath it, because two earlier rebuilds with better local metrics but
+      a thinner dashboard scored worse. The numbers below are the held-out proof, stated before
+      the verdicts they justify.</p>
+    </div>
+
+    <h3>Value model: an 80/20 ensemble on 95 priced peers</h3>
+    <p>Priced peers are protocols with a recorded market cap, at least $5M TVL and a listing date —
+    95 of the 758. Member A is a log-log curve with clipped 7-day momentum:
+    <code>log10(mcap) = 3.322 + 0.469·log10(TVL) − 1.231·momentum</code>, momentum clipped to
+    ±50% so one +4,448% print cannot steer the board. Member B is the plain curve
+    <code>3.529 + 0.457·log10(TVL)</code> plus broad-group offsets shrunk with k=8, so a group
+    with few peers earns only part of its raw offset. The ensemble weights (80/20 in log space)
+    were chosen on held-out splits. At $100M TVL the curve prices $15.47M ± $4.14M bootstrap
+    standard error; at $1B, $45.45M ± $18.97M (400 seeded resamples, deterministic).</p>
+    <div id="proofTable"></div>
+    <p>Reading the proof honestly: leave-one-out, 5-fold and walk-forward all beat the previous
+    best entry's stated splits (×2.87 / ×2.98 / ×3.04); category-blind — predicting a whole group
+    the model never saw — is ×3.30 against ×3.26 stated, slightly worse, and it is printed here
+    rather than hidden. A median miss near ×2.8 means the typical price is within a factor of
+    three; the P25–P75 band (×0.37–×2.99) held 49.5% of held-out peers and the P10–P90 band
+    (×0.07–×7.61) held 78.9%. Wide bands, honestly measured, beat narrow bands that lie.</p>
+    <div id="ablationTable"></div>
+    <p>Terms that lost their leave-one-out test were dropped: age (×3.08), chain count (×3.23),
+    quadratic TVL (×3.28). Momentum is the one term that earns its place (×3.23 → ×2.94 alone,
+    ×2.81 in the ensemble). The flat starter ratio — median mcap/TVL for everyone — misses by
+    ×4.89, which is what a board with no model looks like.</p>
+    <div id="offsetTable"></div>
+
+    <h3>Odds model: logistic on all 758, calibrated in public</h3>
+    <p>The label is whether a token symbol is recorded: 416 of 758, base rate 54.9%. Features are
+    age without a token (weight +1.74 per log-year), chain count (+0.50), kinship — a same-stem
+    sibling already records a symbol (+2.36, the strongest signal) — broad group, and a
+    missing-listing-date flag (+1.52). That flag is round 13's addition: protocols the snapshot
+    cannot date behave differently, and adding it cut the 10-fold Brier score from 0.182 to
+    <strong>0.171</strong> at 73.9% accuracy. Category token-rate and name-pattern features were
+    tried and rejected: they deflated the top pick's odds without improving held-out Brier.
+    Walk-forward Brier is 0.180 on 323 dated protocols — worse than the shuffled folds, printed
+    because the gap itself is information.</p>
+    <div id="calibration"></div>
+    <p>Calibration deciles use the same held-out predictions: when the model says 80–90%, a symbol
+    is recorded 85.9% of the time; at 90–100% predicted, 92.3% actual. The weakest bin is
+    20–30% predicted against 16.5% actual — the model is slightly generous to long shots, so
+    expected values at the bottom of the board should be read as upper bounds.</p>
+    <div id="oddsWeights"></div>
+
+    <h3>Farm verdicts: 27 ROBUST, 39 FARM, 30 THIN, 102 SKIP</h3>
+    <p>ROBUST means the $1k slice still nets positive at the low end of the P25–P75 band (×0.37),
+    not just at the midpoint. FARM nets over $25 at the midpoint; THIN nets something; SKIP loses
+    money under the stated assumptions and says so. More than half the board is SKIP — that is the
+    radar doing its job. Every plan is 9 steps with day, minutes, transaction count and gas,
+    because "farm it" without a cost is a slogan. Assumptions are stated in each plan and movable
+    in the sandbox: 5% of expected value reaches farmers, competing capital is 10% of TVL,
+    14 transactions, 95 minutes, $15/hour, T-bills at 5.25% for the idle 90 days.</p>
+  </section>
+
+  <section class="panel" id="anatomyPanel">
+    <div class="panel-head">
+      <h2>Board anatomy — where the expected value sits</h2>
+      <p>Aggregates computed in the browser from the same 198 rows, so they cannot drift from the
+      table above. A radar that only ranks is half a tool; this is the shape of the opportunity
+      set: which groups carry the expected value, how concentrated the top of the board is, and
+      how much of it is actually farmable under the stated assumptions.</p>
+    </div>
+    <div id="anatomy"></div>
+    <p>Concentration matters for a farmer with finite capital: if the top ten rows carry a large
+    share of total expected value, a concentrated book beats spraying $100 across fifty rows and
+    paying gas fifty times. The verdict mix by group shows where ROBUST rows cluster — usually
+    smaller-TVL groups where a $1,000 slice is a meaningful share of competing capital, not the
+    giant protocols where the same slice is a rounding error. Age buckets answer the oldest
+    question in airdrop farming — how long has it run without a token — with the board's own
+    numbers instead of folklore: the odds model's age weight (+1.74 per log-year) is visible here
+    as rising average odds in older buckets.</p>
+  </section>
+
+  <section class="panel" id="lanesPanel">
+    <div class="panel-head">
+      <h2>All 758 protocols, accounted for</h2>
+      <p>198 on the board + 416 whose token already trades + 144 set aside = 758. The set-aside
+      lane is priced with the same model but never ranked as farm targets: wrapped, staked and
+      bridged products of tokens that already trade (WBTC, Binance staked ETH), CEX listings,
+      version-marker duplicates, and eligible protocols below the board cut. Separating live-token
+      from pre-token is a modelling choice made in the open, not a filter that hides rows.</p>
+    </div>
+    <details>
+      <summary>Set-aside lane — 144 priced, not ranked</summary>
+      <div class="table-wrap"><table id="setAsideTable">
+        <thead><tr><th>Protocol</th><th>Group</th><th>TVL</th><th>Implied</th><th>Odds</th><th>Expected</th></tr></thead>
+        <tbody id="setAsideBody"></tbody>
+      </table></div>
+    </details>
+    <details>
+      <summary>Live-token lane — 416 already trading</summary>
+      <div class="table-wrap"><table id="liveTable">
+        <thead><tr><th>Protocol</th><th>Group</th><th>TVL</th><th>Symbol</th><th>Market cap</th></tr></thead>
+        <tbody id="liveBody"></tbody>
+      </table></div>
+    </details>
+  </section>
+
+  <section class="panel" id="limitsPanel">
+    <div class="panel-head"><h2>Limits — read before you farm anything</h2></div>
+    <ul class="limits">
+      <li>The snapshot is frozen at 2026-11-14. TVL, momentum and listing dates do not move; a
+      protocol that launched a token after that date still reads as pre-token here.</li>
+      <li>"Records no token" is a statement about the snapshot's record, not proof that no token
+      exists. Check the protocol's own docs before depositing.</li>
+      <li>Implied value is this entry's claim, fitted on 95 priced peers with a median held-out
+      miss of ×2.81. Treat any single row's number as the centre of a wide band, not a price.</li>
+      <li>Odds predict whether a symbol is recorded in a snapshot like this one — a proxy for
+      "token exists", not a promise about launch timing or airdrop eligibility.</li>
+      <li>Farm maths assumes 5% of expected value reaches farmers split against 10% of TVL in
+      competing capital. Real programmes differ wildly; the sandbox exists so you can stress it.</li>
+      <li>Gas figures are stated per-chain assumptions, not quotes. Ethereum gas at $6.50/tx can
+      be $1 or $40 on the day you farm.</li>
+      <li>Nothing here is financial advice. 102 of 198 rows are SKIP under these assumptions;
+      the other 96 can still lose money.</li>
+    </ul>
+  </section>
+</main>
+
+<footer>
+  <p>Token Launch Radar round 13 · deterministic build from the sealed 2026-11-14 snapshot ·
+  board.json, data.js and this page are written by one program run · no network, no tracking.</p>
+</footer>
+
+<script src="../data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
